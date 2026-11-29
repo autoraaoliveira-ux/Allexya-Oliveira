@@ -1,49 +1,41 @@
-# Allexya Oliveira — site + Allexya Studio
+# Supabase — Allexya Studio
 
-## Estado do projeto
-- Front-end público: `index.html`, `styles.css`, `content.js`, `app.js`.
-- Painel administrativo em protótipo: `studio.html`, `studio.css`, `studio.js`.
-- Backend Supabase: projeto remoto criado e schema inicial aplicado.
-
-## Supabase provisionado
-- Projeto: `allexya-studio`
-- Project ref: `wfvwlmopnpqrrugdvsws`
+## Projeto remoto
+- Nome: `allexya-studio`
+- Ref: `wfvwlmopnpqrrugdvsws`
 - Região: São Paulo (`sa-east-1`)
 - URL: `https://wfvwlmopnpqrrugdvsws.supabase.co`
-- Banco: PostgreSQL 17
-- Migrações aplicadas: `initial_allexya_studio_schema` e `tighten_rls_and_add_indexes`.
 
-O banco contém 21 tabelas com RLS, dados iniciais dos 8 projetos, 7 universos e 6 tropes confirmados para Clara & Matteo. Apenas Clara & Matteo está público; os outros 7 projetos permanecem secretos. O conteúdo privado e os campos internos não são concedidos ao papel anônimo.
+## Estado
+O schema inicial foi aplicado ao projeto remoto. Migrações registradas: `initial_allexya_studio_schema` e `tighten_rls_and_add_indexes`. O banco tem 21 tabelas, Row Level Security ativada, permissões de leitura anônima limitadas a colunas públicas e dois buckets: `site-public-media` e `site-private-media`.
 
-## Como testar o projeto
-1. Extraia a pasta `allexya-site`.
-2. Publique os arquivos em um host estático (ou sirva a pasta por um servidor local). Para testar o login do Studio, não abra o HTML como `file://`; use um endereço HTTP/HTTPS.
-3. Abra `index.html` para ver a versão pública atual.
-4. Abra `studio.html` e entre com o e-mail e a senha criados em Supabase Auth.
+O projeto contém 8 registros de projetos: Clara & Matteo (público) e 7 projetos secretos. Também contém os 7 universos e os 6 tropes confirmados de Clara & Matteo. Nenhum dos projetos está marcado como publicado; todos permanecem em desenvolvimento editorial.
 
-## Allexya Studio — integração atual
-- Login por e-mail e senha via Supabase Auth.
-- Verificação adicional de autorização na tabela `public.admin_users`.
-- Biblioteca, universos, projetos, tropes e personagens carregados do banco remoto.
-- Edição de título de trabalho, estado do título, universo principal, status, visibilidade, apresentação, frase, descrição pública, tropes e destaque da Home.
-- Alterações gravadas no Supabase com RLS; os projetos secretos só são consultados depois de autenticar como administradora.
-- `supabase-config.js` contém somente a URL do projeto e a publishable key, que é própria para uso público no navegador.
+## Criar o primeiro administrador
+1. Abra o [painel do projeto Supabase](https://supabase.com/dashboard/project/wfvwlmopnpqrrugdvsws).
+2. Vá em **Authentication → Users**.
+3. Escolha **Add user → Create new user** e cadastre o e-mail que será usado no Allexya Studio. Defina a senha diretamente no Supabase; não a envie por chat.
+4. Depois que o usuário existir, copie o UUID dele na lista de usuários.
+5. No **SQL Editor**, execute o comando abaixo substituindo `UUID_DO_USUARIO` pelo UUID real:
 
-A lista de personagens nesta primeira versão acrescenta nomes novos, mas ainda não oferece edição de fichas existentes nem remoção de personagens. O botão de importação de backup também permanece desativado para evitar sobrescrever dados sem uma rotina de validação.
+```sql
+insert into public.admin_users (user_id)
+values ('UUID_DO_USUARIO'::uuid)
+on conflict (user_id) do nothing;
+```
 
-## O que ainda falta antes da publicação
-- O site público já consulta apenas projetos públicos, universos públicos e tropes confirmados no Supabase. Se a conexão falhar, mantém a apresentação estática de segurança.
-- Uploads de capas e imagens ainda não foram conectados ao Supabase Storage.
-- Newsletter e formulário de contato ainda não enviam dados a serviços externos.
-- Faltam testes completos em hospedagem HTTPS, celular e fluxo de recuperação de senha.
-- O Studio está integrado ao banco, mas deve ser validado com o login real da administradora antes de ser considerado pronto para produção.
+A tabela `admin_users` é a lista de administradores autorizados. A função de verificação fica no schema não exposto `private`; não conceda acesso público a esse schema.
 
-## Próximos passos
-1. Criar o usuário administrativo em Supabase Auth.
-2. Autorizar o usuário em `public.admin_users` (bootstrap explicado em `supabase/README.md`).
-3. Conectar o site público às consultas públicas do Supabase sem carregar projetos secretos.
-4. Conectar uploads ao Storage e formulários públicos com validação e proteção anti-spam.
-5. Testar o Studio e o site em hospedagem HTTPS, inclusive no celular.
-6. Publicar quando os testes estiverem concluídos.
+## Buckets de mídia
+- `site-public-media`: bucket público. Envie para ele somente arquivos já aprovados para publicação.
+- `site-private-media`: bucket privado, reservado para arquivos de trabalho e conteúdo secreto.
 
-**Nunca coloque uma `service_role` ou secret key em HTML, JavaScript público, repositório ou arquivo enviado ao navegador.**
+## Segurança e testes realizados
+- RLS ativada em todas as 21 tabelas públicas.
+- Papel `anon` vê apenas 1 projeto, 7 universos e os 6 tropes ligados ao projeto público.
+- Campos internos como `working_title`, `official_synopsis` e metadados SEO não têm permissão de leitura anônima.
+- Advisors de segurança: sem alertas após o ajuste das políticas.
+- Índices de chaves estrangeiras criados; alertas de índices ainda não utilizados são informativos neste banco recém-criado e devem ser reavaliados quando houver tráfego.
+
+## Importante
+A interface do site e do Studio ainda não consome o banco remoto. O schema está provisionado, mas a integração do cliente Supabase, autenticação, sincronização e uploads será a etapa seguinte. Não exponha `service_role`/secret key em código de navegador. Use apenas a publishable key no cliente, com RLS ativa.
