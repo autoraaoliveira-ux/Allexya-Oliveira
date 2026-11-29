@@ -8,4 +8,15 @@
 .auth-brand{display:inline-block;margin-bottom:44px;color:#f6efe8;text-decoration:none;font-weight:700;letter-spacing:.13em}.auth-brand span{color:#c96f83}
 .auth-card h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,10vw,4.1rem);line-height:.94;font-weight:500;margin:12px 0 18px}.auth-card h1 em{color:#e4aab7;font-weight:400}
 .auth-copy{color:#c8b9bd;line-height:1.65;margin-bottom:26px}.auth-form{display:grid;gap:16px}.auth-form label{display:grid;gap:7px;font-size:.82rem;color:#e9dfe1}.auth-form input{width:100%;padding:14px 15px;border:1px solid #57464d;border-radius:10px;background:#211b1e;color:#fff;font:inherit}.auth-form input:focus{outline:2px solid #c96f83;outline-offset:2px}.auth-form .primary{width:100%;margin-top:4px}.auth-foot{display:block;margin-top:22px;color:#9f8f94}.auth-card .feedback{min-height:1.2em;color:#e9b4bf}.is-locked>.topbar,.is-locked>.layout{display:none!important}.top-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.top-actions .quiet{color:inherit}.local-pill.connected{background:#e7f2e9;color:#28623a}.local-pill.disconnected{background:#f7e8e8;color:#8b3030}
-.auth-gate[hidden]{display:none!important}
+.auth-gate[hidden]{display:none!important}/* Miniaturas das capas na biblioteca do Studio */
+.project-symbol {
+  overflow: hidden;
+}
+
+.project-symbol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
