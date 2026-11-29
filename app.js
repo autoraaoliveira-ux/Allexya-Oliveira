@@ -110,6 +110,14 @@
     $('#universe-grid').innerHTML=data.universes.map((u,i)=>`<article class="universe-card universe-open" style="--universe:${u.color}"><span class="universe-index">${String(i+1).padStart(2,'0')}</span><span class="universe-orb"></span><h3>${esc(u.name)}</h3><p>${esc(u.note)}</p><span class="universe-status">UNIVERSO LITERÁRIO</span></article>`).join('');
     const featured=publicProjects.find(p=>p.featured)||publicProjects[0];
     if(featuredArticle){if(!featured)featuredArticle.hidden=true;else{featuredArticle.hidden=false;$('.featured-info h3',featuredArticle).textContent=featured.title;$('.featured-info .lead',featuredArticle).textContent=featured.tagline||'Apresentação pública ainda não cadastrada.';const desc=$('.featured-info .lead',featuredArticle).nextElementSibling;if(desc)desc.textContent=featured.description||'Descrição pública ainda não cadastrada.';$('.art-title',featuredArticle).textContent=featured.title;$('.featured-info .tag-list',featuredArticle).innerHTML=featured.tropes.map(t=>`<span>${esc(t)}</span>`).join('');const open=$('[data-open-book]',featuredArticle);if(open)open.dataset.openBook=featured.id;featuredArticle.dataset.project=featured.id;}}
+        const featuredArt = $('.featured-art', featuredArticle);
+    if(featuredArt){
+      featuredArt.style.backgroundImage = featured?.coverUrl
+        ? `linear-gradient(rgba(23,20,22,.38),rgba(23,20,22,.38)), url("${featured.coverUrl}")`
+        : '';
+      featuredArt.style.backgroundSize = 'cover';
+      featuredArt.style.backgroundPosition = 'center';
+    }
     [...new Set(data.universes.map(u=>u.name))].forEach(name=>{if(![...universeSelect.options].some(o=>o.value===name))universeSelect.add(new Option(name,name));});
     renderCatalog();
   }
