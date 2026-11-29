@@ -34,7 +34,7 @@
     const q = $('#book-search').value.trim().toLocaleLowerCase('pt-BR');
     const u = $('#universe-filter').value;
     const filtered = publicProjects.filter(p => p.title.toLocaleLowerCase('pt-BR').includes(q) && (u==='all'||p.universe===u));
-    $('#public-catalog').innerHTML = filtered.length ? filtered.map(p=>`<button class="catalog-card" data-open-book="${esc(p.id)}"><span class="catalog-card-art">${esc((p.title||'AO').split(/\s+/).slice(0,2).map(x=>x[0]).join(''))}</span><span class="catalog-card-copy"><small>${esc(p.universe)} · ${esc(p.status)}</small><b>${esc(p.title)}</b><span>${esc(p.tagline||'Apresentação pública ainda não cadastrada.')}</span><em>Explorar história ↗</em></span></button>`).join('') : '<p class="catalog-empty">Nenhuma história pública corresponde à sua busca.</p>';
+    $('#public-catalog').innerHTML = filtered.length ? filtered.map(p=>`<button class="catalog-card" data-open-book="${esc(p.id)}"><span class="catalog-card-art">${p.coverUrl ? `<img src="${esc(p.coverUrl)}" alt="Capa de ${esc(p.title)}">` : esc((p.title||'AO').split(/\s+/).slice(0,2).map(x=>x[0]).join(''))}</span><span class="catalog-card-copy"><small>${esc(p.universe)} · ${esc(p.status)}</small><b>${esc(p.title)}</b><span>${esc(p.tagline||'Apresentação pública ainda não cadastrada.')}</span><em>Explorar história ↗</em></span></button>`).join('') : '<p class="catalog-empty">Nenhuma história pública corresponde à sua busca.</p>';
     $$('[data-open-book]').forEach(b=>b.addEventListener('click',openBook));
   }
   $('#book-search').addEventListener('input',renderCatalog); $('#universe-filter').addEventListener('change',renderCatalog); renderCatalog();
