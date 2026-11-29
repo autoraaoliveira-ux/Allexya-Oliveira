@@ -1,0 +1,10 @@
+-- ATENÇÃO: o schema vigente já foi aplicado diretamente ao projeto remoto Supabase
+-- `allexya-studio` (ref: wfvwlmopnpqrrugdvsws) nas migrações:
+--   1. initial_allexya_studio_schema
+--   2. tighten_rls_and_add_indexes
+--
+-- Este arquivo substitui o schema de preparação do protótipo anterior e foi
+-- intencionalmente deixado como aviso para evitar executar acidentalmente a
+-- versão antiga sobre o banco já provisionado. Consulte README.md para o estado
+-- atual, políticas de segurança e instruções de criação do primeiro administrador.
+-- Não execute este arquivo no SQL Editor.
