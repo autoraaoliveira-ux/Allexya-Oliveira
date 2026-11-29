@@ -85,7 +85,7 @@
     if(!universe){feedback($('#editor-feedback'),'Universo não encontrado. Atualize a página e tente novamente.',true);return;}
     const projectPayload={
       slug:oldId?(projectById(oldId)?.slug||slugify(workingTitle)):slugify(workingTitle)+'-'+Math.random().toString(36).slice(2,7),
-      working_title:workingTitle,display_title:workingTitle,title_state:titleState,
+      working_title:workingTitle,title_state:titleState,
       public_title:titleState==='confirmed'?workingTitle:null,
       tagline:$('#project-tagline').value.trim()||null,
       public_description:$('#project-description').value.trim()||null,
