@@ -90,15 +90,83 @@ let coverPreviewObjectUrl = null;
     $('#stat-secret').textContent=data.projects.filter(p=>p.visibility==='secret').length;
     $('#stat-progress').textContent=data.projects.filter(p=>p.status==='Em desenvolvimento').length;
   }
-  function rowHTML(p){return `<div class="project-row"><div class="project-symbol">${safe(projectMark(p))}</div><div><strong>${safe(p.title)}</strong><small>${safe(p.universe||'Universo não definido')} · ${safe(p.status||'Em desenvolvimento')}</small></div><div class="badges"><span class="badge ${p.visibility==='public'?'public':p.visibility==='secret'?'secret':''}">${visibilityLabel(p.visibility)}</span></div></div>`;}
-  function renderRecent(){const recent=[...data.projects].slice(0,4);$('#recent-list').innerHTML=recent.length?recent.map(rowHTML).join(''):'<p class="muted">Sua biblioteca está pronta para receber o primeiro projeto.</p>';}
-  function renderLibrary(){
-    const q=$('#project-search').value.trim().toLocaleLowerCase('pt-BR'),v=$('#visibility-filter').value,s=$('#status-filter').value;
-    const list=data.projects.filter(p=>(p.title||'').toLocaleLowerCase('pt-BR').includes(q)&&(v==='all'||p.visibility===v)&&(s==='all'||p.status===s));
-    $('#library-list').innerHTML=list.length?list.map(p=>`<article class="project-card"><div class="project-symbol">${safe(projectMark(p))}</div><div class="project-card-main"><h3>${safe(p.title)}</h3><span class="badge ${p.visibility==='public'?'public':p.visibility==='secret'?'secret':''}">${visibilityLabel(p.visibility)}</span><p>${safe(p.universe||'Universo não definido')} · ${safe(p.status||'Em desenvolvimento')}<br>${safe(p.presentation==='mysterious'?'Apresentação misteriosa':'Apresentação editorial')}</p><div class="card-actions"><button class="secondary" data-edit="${safe(p.id)}">Editar projeto</button><button class="secondary" data-toggle="${safe(p.id)}">${p.visibility==='public'?'Tornar secreto':'Tornar público'}</button></div></div></article>`).join(''):'<div class="panel"><p class="muted">Nenhum projeto encontrado. Experimente alterar os filtros ou cadastre uma nova história.</p></div>';
-    $$('[data-edit]').forEach(b=>b.addEventListener('click',()=>openEditor(b.dataset.edit)));
-    $$('[data-toggle]').forEach(b=>b.addEventListener('click',async()=>{const p=projectById(b.dataset.toggle);if(!p)return;const next=p.visibility==='public'?'secret':'public';const {error}=await supabase.from('projects').update({visibility:next,is_home_featured:next==='public'&&p.featured}).eq('id',p.id);if(error){toast('Não foi possível atualizar a visibilidade.');console.error(error);return;}await refresh();toast(`Visibilidade atualizada: ${visibilityLabel(next)}.`);}));
+  
+  function projectCoverHTML(p) {
+    return p.coverUrl
+      ? `<img src="${safe(p.coverUrl)}" alt="Capa de ${safe(p.title)}" loading="lazy">`
+      : safe(projectMark(p));
   }
+
+  function rowHTML(p) {
+    return `<div class="project-row">
+      <div class="project-symbol">${projectCoverHTML(p)}</div>
+      <div>
+        <strong>${safe(p.title)}</strong>
+        <small>${safe(p.universe || 'Universo não definido')} · ${safe(p.status || 'Em desenvolvimento')}</small>
+      </div>
+      <div class="badges">
+        <span class="badge ${p.visibility === 'public' ? 'public' : p.visibility === 'secret' ? 'secret' : ''}">${visibilityLabel(p.visibility)}</span>
+      </div>
+    </div>`;
+  }
+
+  function renderRecent(){const recent=[...data.projects].slice(0,4);$('#recent-list').innerHTML=recent.length?recent.map(rowHTML).join(''):'<p class="muted">Sua biblioteca está pronta para receber o primeiro projeto.</p>';}
+  
+  function renderLibrary() {
+    const q = $('#project-search').value.trim().toLocaleLowerCase('pt-BR');
+    const v = $('#visibility-filter').value;
+    const s = $('#status-filter').value;
+
+    const list = data.projects.filter(p =>
+      (p.title || '').toLocaleLowerCase('pt-BR').includes(q) &&
+      (v === 'all' || p.visibility === v) &&
+      (s === 'all' || p.status === s)
+    );
+
+    $('#library-list').innerHTML = list.length
+      ? list.map(p => `
+        <article class="project-card">
+          <div class="project-symbol">${projectCoverHTML(p)}</div>
+          <div class="project-card-main">
+            <h3>${safe(p.title)}</h3>
+            <span class="badge ${p.visibility === 'public' ? 'public' : p.visibility === 'secret' ? 'secret' : ''}">${visibilityLabel(p.visibility)}</span>
+            <p>${safe(p.universe || 'Universo não definido')} · ${safe(p.status || 'Em desenvolvimento')}<br>${safe(p.presentation === 'mysterious' ? 'Apresentação misteriosa' : 'Apresentação editorial')}</p>
+            <div class="card-actions">
+              <button class="secondary" data-edit="${safe(p.id)}">Editar projeto</button>
+              <button class="secondary" data-toggle="${safe(p.id)}">${p.visibility === 'public' ? 'Tornar secreto' : 'Tornar público'}</button>
+            </div>
+          </div>
+        </article>
+      `).join('')
+      : '<div class="panel"><p class="muted">Nenhum projeto encontrado. Experimente alterar os filtros ou cadastre uma nova história.</p></div>';
+
+    $$('[data-edit]').forEach(b =>
+      b.addEventListener('click', () => openEditor(b.dataset.edit))
+    );
+
+    $$('[data-toggle]').forEach(b =>
+      b.addEventListener('click', async () => {
+        const p = projectById(b.dataset.toggle);
+        if (!p) return;
+
+        const next = p.visibility === 'public' ? 'secret' : 'public';
+
+        const { error } = await supabase.from('projects')
+          .update({ visibility: next, is_home_featured: next === 'public' && p.featured })
+          .eq('id', p.id);
+
+        if (error) {
+          toast('Não foi possível atualizar a visibilidade.');
+          console.error(error);
+          return;
+        }
+
+        await refresh();
+        toast(`Visibilidade atualizada: ${visibilityLabel(next)}.`);
+      })
+    );
+  }
+
   function renderUniverses(){$('#universe-list').innerHTML=data.universes.map(u=>`<article class="universe-item"><span class="universe-color" style="background:${safe(u.color)}"></span><div><strong>${safe(u.name)}</strong><small>${safe(u.note||'Categoria literária')}</small></div></article>`).join('');}
   function renderAll(){renderStats();renderRecent();renderLibrary();renderUniverses();}
   async function refresh(){await loadData();}
