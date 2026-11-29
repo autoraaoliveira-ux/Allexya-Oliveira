@@ -73,7 +73,7 @@
     if(!window.supabase?.createClient||!window.SUPABASE_CONFIG?.url||!window.SUPABASE_CONFIG?.publishableKey)return;
     const client=window.supabase.createClient(window.SUPABASE_CONFIG.url,window.SUPABASE_CONFIG.publishableKey);
     const [projectsRes,universesRes]=await Promise.all([
-      client.from('projects').select('id,slug,display_title,tagline,public_description,editorial_status,presentation_mode,is_home_featured,sort_order').eq('visibility','public').order('sort_order'),
+      client.from('projects').select('id,slug,display_title,tagline,public_description,editorial_status,presentation_mode,is_home_featured,sort_order,cover_path').eq('visibility','public').order('sort_order'),
       client.from('universes').select('id,slug,name,description,short_label,color_primary,sort_order').order('sort_order')
     ]);
     if(projectsRes.error)throw projectsRes.error;if(universesRes.error)throw universesRes.error;
@@ -97,7 +97,12 @@
       const link=links.find(x=>x.project_id===p.id&&x.is_primary)||links.find(x=>x.project_id===p.id);
       const u=link?universeMap.get(link.universe_id):null;
       const fallback=window.ALLEXYA_CONTENT.projects.find(x=>x.id==='clara-matteo'&&p.slug==='clara-matteo');
-      return {id:p.id,slug:p.slug,title:p.display_title||fallback?.title||'Projeto literário',universe:u?.name||'Romance Contemporâneo',status:p.editorial_status,visibility:'public',presentation:p.presentation_mode,tagline:p.tagline||fallback?.tagline||'',description:p.public_description||fallback?.description||'',tropes:publicTropesByProject.get(p.id)||fallback?.tropes||[],featured:p.is_home_featured};
+      
+      const coverUrl = p.cover_path?.startsWith('site-public-media/')
+        ? client.storage.from('site-public-media').getPublicUrl(p.cover_path.slice('site-public-media/'.length)).data.publicUrl
+        : '';
+      return {id:p.id,slug:p.slug,title:p.display_title||fallback?.title||'Projeto literário',universe:u?.name||'Romance Contemporâneo',status:p.editorial_status,visibility:'public',presentation:p.presentation_mode,tagline:p.tagline||fallback?.tagline||'',description:p.public_description||fallback?.description||'',tropes:publicTropesByProject.get(p.id)||fallback?.tropes||[],featured:p.is_home_featured,coverUrl};
+
     });
     data.universes=universesRes.data.map(u=>({name:u.name,note:u.description||u.short_label||'Universo literário',color:u.color_primary||'#6D263D',public:true}));
     data.tropes=[...new Set(publicProjects.flatMap(p=>p.tropes))];
