@@ -40,20 +40,78 @@
   $('#book-search').addEventListener('input',renderCatalog); $('#universe-filter').addEventListener('change',renderCatalog); renderCatalog();
 
   const bookDialog = $('#book-dialog');
-  function openBook(e) { if(e) e.preventDefault(); const id = e?.currentTarget?.dataset?.openBook || 'clara-matteo'; const project = publicProjects.find(p=>p.id===id); if(!project) return; if(project.slug==='clara-matteo'||id==='clara-matteo'){ bookDialog.close(); const storyArt = $('#historia-clara-matteo .story-art');
-if(storyArt && project.coverUrl){
-  storyArt.style.position = 'relative';
-  storyArt.style.overflow = 'hidden';
+  
+function openBook(e) {
+  if (e) e.preventDefault();
 
-  const coverImage = document.createElement('img');
-  coverImage.src = project.coverUrl;
-  coverImage.alt = `Capa de ${project.title}`;
-  coverImage.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;';
+  const id = e?.currentTarget?.dataset?.openBook || 'clara-matteo';
+  const project = publicProjects.find(p => p.id === id || p.slug === id);
 
-  storyArt.replaceChildren(coverImage);
+  if (!project) return;
+
+  if (project.slug === 'clara-matteo' || project.id === 'clara-matteo') {
+    if (bookDialog.open) bookDialog.close();
+
+    const storyPage = $('#historia-clara-matteo');
+    const storyArt = $('.story-art', storyPage);
+
+    $('#story-title').textContent = project.title;
+    $('.story-tagline', storyPage).textContent = project.tagline || '';
+
+    $('.story-layout > div:last-child > p', storyPage).textContent =
+      project.description || 'Descrição pública ainda não cadastrada.';
+
+    $('.story-layout .tag-list', storyPage).innerHTML =
+      (project.tropes || []).map(t => `<span>${esc(t)}</span>`).join('');
+
+    if (storyArt && project.coverUrl) {
+      storyArt.style.position = 'relative';
+      storyArt.style.overflow = 'hidden';
+
+      const coverImage = document.createElement('img');
+      coverImage.src = project.coverUrl;
+      coverImage.alt = `Capa de ${project.title}`;
+      coverImage.style.cssText =
+        'display:block;width:100%;height:100%;min-height:100%;object-fit:cover;object-position:center;';
+
+      storyArt.replaceChildren(coverImage);
+    }
+
+    storyPage.hidden = false;
+
+    history.replaceState(null, '', '#historia-clara-matteo');
+
+    storyPage.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth'
+    });
+
+    return;
+  }
+
+  const title = $('#book-dialog h2');
+  title.textContent = project.title;
+
+  $('#book-dialog .eyebrow').textContent =
+    project.status === 'Disponível'
+      ? 'LIVRO DISPONÍVEL'
+      : 'PROJETO EM DESENVOLVIMENTO';
+
+  $('#book-dialog > p:not(.eyebrow):not(.dialog-note)').textContent =
+    project.presentation === 'mysterious'
+      ? (project.tagline || 'Uma história ainda em construção.')
+      : (project.description || project.tagline || 'Apresentação pública ainda não cadastrada.');
+
+  $('#book-dialog .tag-list').innerHTML =
+    (project.tropes || []).map(t => `<span>${esc(t)}</span>`).join('');
+
+  $('#book-dialog .dialog-note').textContent =
+    'Informações exibidas conforme o conteúdo público cadastrado pela autora.';
+
+  bookDialog.showModal();
 }
-} history.replaceState(null,'','#historia-clara-matteo'); $('#historia-clara-matteo').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); return; } const title=$('#book-dialog h2'); title.textContent=project.title; $('#book-dialog .eyebrow').textContent=project.status==='Disponível'?'LIVRO DISPONÍVEL':'PROJETO EM DESENVOLVIMENTO'; $('#book-dialog > p:not(.eyebrow):not(.dialog-note)').textContent=project.presentation==='mysterious'?(project.tagline||'Uma história ainda em construção.'):(project.description||project.tagline||'Apresentação pública ainda não cadastrada.'); $('#book-dialog .tag-list').innerHTML=(project.tropes||[]).map(t=>`<span>${esc(t)}</span>`).join(''); $('#book-dialog .dialog-note').textContent='Informações exibidas conforme o conteúdo público cadastrado pela autora.'; bookDialog.showModal(); }
-  $$('[data-open-book]').forEach(b=>b.addEventListener('click',openBook));
+
   $$('.dialog-close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   $('#back-to-catalog').addEventListener('click',e=>{e.preventDefault();$('#historia-clara-matteo').hidden=true;history.replaceState(null,'','#livros');$('#livros').scrollIntoView({behavior:'smooth'});});
   $('#story-spoiler').addEventListener('click',()=>{const p=$('#story-spoiler-content');p.hidden=!p.hidden;$('#story-spoiler').innerHTML=p.hidden?'Desbloquear nota reservada <span>＋</span>':'Ocultar nota reservada <span>−</span>';});
