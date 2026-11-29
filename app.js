@@ -22,7 +22,7 @@
       $('.featured-info h3', featuredArticle).textContent = title;
       $('.featured-info .lead', featuredArticle).textContent = featuredProject.tagline || 'Apresentação pública ainda não cadastrada.';
       const desc = $('.featured-info .lead', featuredArticle).nextElementSibling; if (desc) desc.textContent = featuredProject.description || 'Descrição pública ainda não cadastrada.';
-      $('.art-title', featuredArticle).textContent = title;
+     
       $('.featured-info .tag-list', featuredArticle).innerHTML = (featuredProject.tropes || []).map(t=>`<span>${esc(t)}</span>`).join('');
       const open = $('[data-open-book]', featuredArticle); if (open) open.dataset.openBook = featuredProject.id;
       featuredArticle.dataset.project = featuredProject.id;
