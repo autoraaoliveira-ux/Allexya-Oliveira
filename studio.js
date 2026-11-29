@@ -7,6 +7,8 @@
   const gate = $('#auth-gate');
   let supabase, currentUser, data = {projects:[],universes:[]};
 
+  let selectedCoverFile = null;
+let coverPreviewObjectUrl = null;
   function feedback(el, message, error=false){ if(!el)return; el.textContent=message; el.classList.toggle('error',!!error); }
   function setConnection(message, state=''){ const el=$('#connection-status'); if(el){el.textContent=message;el.classList.remove('connected','disconnected');if(state)el.classList.add(state);} }
   function showGate(message=''){ document.body.classList.add('is-locked'); gate.hidden=false; if(message)feedback($('#login-feedback'),message,true); }
