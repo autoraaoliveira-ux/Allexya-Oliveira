@@ -73,11 +73,90 @@ let coverPreviewObjectUrl = null;
   async function refresh(){await loadData();}
 
   const dialog=$('#editor');
-  function openEditor(id){
-    const p=id?projectById(id):null;$('#project-form').reset();$('#project-id').value=p?.id||'';$('#editor-title').textContent=p?'Editar projeto':'Novo projeto';
-    $('#project-title').value=p?.workingTitle||p?.title||'';$('#project-universe').value=p?.universe||'Romance Contemporâneo';$('#project-status').value=p?.status||'Em desenvolvimento';$('#project-title-state').value=p?.titleState||'not_defined';$('#project-description-state').value=p?.descriptionState||'not_defined';$('#project-visibility').value=p?.visibility||'secret';$('#project-presentation').value=p?.presentation||'editorial';$('#project-tagline').value=p?.tagline||'';$('#project-description').value=p?.description||'';$('#project-tropes').value=(p?.tropes||[]).join(', ');$('#project-characters').value=(p?.characters||[]).join(', ');$('#project-featured').checked=!!p?.featured;
-    $('#editor-feedback').textContent='As alterações serão salvas no banco em nuvem.';dialog.showModal();
+ function openEditor(id){
+  const p = id ? projectById(id) : null;
+
+  $('#project-form').reset();
+
+  selectedCoverFile = null;
+
+  if (coverPreviewObjectUrl) {
+    URL.revokeObjectURL(coverPreviewObjectUrl);
+    coverPreviewObjectUrl = null;
   }
+
+  const coverInput = $('#project-cover-file');
+  const coverPreview = $('#cover-preview');
+  const coverImage = $('#cover-preview-image');
+  const coverFeedback = $('#cover-feedback');
+
+  coverInput.value = '';
+  coverPreview.hidden = true;
+  coverImage.removeAttribute('src');
+  coverFeedback.textContent = 'A imagem será enviada ao salvar o projeto.';
+
+  coverInput.onchange = () => {
+    const file = coverInput.files?.[0];
+
+    selectedCoverFile = null;
+
+    if (coverPreviewObjectUrl) {
+      URL.revokeObjectURL(coverPreviewObjectUrl);
+      coverPreviewObjectUrl = null;
+    }
+
+    if (!file) {
+      coverPreview.hidden = true;
+      return;
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/avif'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      coverInput.value = '';
+      coverFeedback.textContent = 'Formato não permitido. Use JPG, PNG, WebP ou AVIF.';
+      coverPreview.hidden = true;
+      return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+      coverInput.value = '';
+      coverFeedback.textContent = 'A imagem ultrapassa o limite de 20 MB.';
+      coverPreview.hidden = true;
+      return;
+    }
+
+    selectedCoverFile = file;
+    coverPreviewObjectUrl = URL.createObjectURL(file);
+    coverImage.src = coverPreviewObjectUrl;
+    coverPreview.hidden = false;
+    coverFeedback.textContent = 'Imagem selecionada! Ela será enviada ao salvar.';
+  };
+
+  $('#project-id').value = p?.id || '';
+  $('#editor-title').textContent = p ? 'Editar projeto' : 'Novo projeto';
+
+  $('#project-title').value = p?.workingTitle || p?.title || '';
+  $('#project-universe').value = p?.universe || 'Romance Contemporâneo';
+  $('#project-status').value = p?.status || 'Em desenvolvimento';
+  $('#project-title-state').value = p?.titleState || 'not_defined';
+  $('#project-description-state').value = p?.descriptionState || 'not_defined';
+  $('#project-visibility').value = p?.visibility || 'secret';
+  $('#project-presentation').value = p?.presentation || 'editorial';
+  $('#project-tagline').value = p?.tagline || '';
+  $('#project-description').value = p?.description || '';
+  $('#project-tropes').value = (p?.tropes || []).join(', ');
+  $('#project-characters').value = (p?.characters || []).join(', ');
+  $('#project-featured').checked = !!p?.featured;
+
+  $('#editor-feedback').textContent = 'As alterações serão salvas no banco em nuvem.';
+  dialog.showModal();
+}
   $('#new-project').addEventListener('click',()=>openEditor());$('#new-from-dashboard').addEventListener('click',()=>{showView('library');openEditor();});$('#close-editor').addEventListener('click',()=>dialog.close());$('#cancel-editor').addEventListener('click',()=>dialog.close());
 
   async function saveProject(event){
@@ -102,6 +181,56 @@ let coverPreviewObjectUrl = null;
       let projectId=oldId;
       if(oldId){const {error}=await supabase.from('projects').update(projectPayload).eq('id',oldId);if(error)throw error;}
       else {const {data:created,error}=await supabase.from('projects').insert(projectPayload).select('id').single();if(error)throw error;projectId=created.id;}
+      if (selectedCoverFile) {
+  const bucket = visibility === 'public'
+    ? 'site-public-media'
+    : 'site-private-media';
+
+  const extensions = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/avif': 'avif'
+  };
+
+  const extension = extensions[selectedCoverFile.type];
+  const storagePath = `projects/${projectId}/cover-${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(storagePath, selectedCoverFile, {
+      cacheControl: '3600',
+      contentType: selectedCoverFile.type,
+      upsert: false
+    });
+
+  if (uploadError) throw uploadError;
+
+  const coverPath = `${bucket}/${storagePath}`;
+
+  const { error: coverError } = await supabase
+    .from('projects')
+    .update({ cover_path: coverPath })
+    .eq('id', projectId);
+
+  if (coverError) {
+    await supabase.storage.from(bucket).remove([storagePath]);
+    throw coverError;
+  }
+
+  const { error: mediaError } = await supabase
+    .from('media_assets')
+    .insert({
+      project_id: projectId,
+      storage_bucket: bucket,
+      storage_path: storagePath,
+      alt_text: `Capa de ${workingTitle}`,
+      visibility,
+      media_category: 'cover'
+    });
+
+  if (mediaError) throw mediaError;
+}
       await supabase.from('project_universes').delete().eq('project_id',projectId);
       const {error:universeError}=await supabase.from('project_universes').insert({project_id:projectId,universe_id:universe.id,is_primary:true});if(universeError)throw universeError;
       const tropeNames=$('#project-tropes').value.split(',').map(x=>x.trim()).filter(Boolean);
