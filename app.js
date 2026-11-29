@@ -40,13 +40,18 @@
   $('#book-search').addEventListener('input',renderCatalog); $('#universe-filter').addEventListener('change',renderCatalog); renderCatalog();
 
   const bookDialog = $('#book-dialog');
-  function openBook(e) { if(e) e.preventDefault(); const id = e?.currentTarget?.dataset?.openBook || 'clara-matteo'; const project = publicProjects.find(p=>p.id===id); if(!project) return; if(project.slug==='clara-matteo'||id==='clara-matteo'){ bookDialog.close(); $('#story-title').textContent=project.title; $('#historia-clara-matteo .story-tagline').textContent=project.tagline||''; $('#historia-clara-matteo .story-layout > div:last-child > p').textContent=project.description||'Descrição pública ainda não cadastrada.'; $('#historia-clara-matteo .story-layout .tag-list').innerHTML=(project.tropes||[]).map(t=>`<span>${esc(t)}</span>`).join(''); $('#historia-clara-matteo').hidden=false; const storyArt = $('#historia-clara-matteo .story-art');
-if(storyArt){
-  storyArt.style.backgroundImage = project.coverUrl
-    ? `linear-gradient(rgba(23,20,22,.25),rgba(23,20,22,.25)), url("${project.coverUrl}")`
-    : '';
-  storyArt.style.backgroundSize = 'cover';
-  storyArt.style.backgroundPosition = 'center';
+  function openBook(e) { if(e) e.preventDefault(); const id = e?.currentTarget?.dataset?.openBook || 'clara-matteo'; const project = publicProjects.find(p=>p.id===id); if(!project) return; if(project.slug==='clara-matteo'||id==='clara-matteo'){ bookDialog.close(); const storyArt = $('#historia-clara-matteo .story-art');
+if(storyArt && project.coverUrl){
+  storyArt.style.position = 'relative';
+  storyArt.style.overflow = 'hidden';
+
+  const coverImage = document.createElement('img');
+  coverImage.src = project.coverUrl;
+  coverImage.alt = `Capa de ${project.title}`;
+  coverImage.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;';
+
+  storyArt.replaceChildren(coverImage);
+}
 } history.replaceState(null,'','#historia-clara-matteo'); $('#historia-clara-matteo').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); return; } const title=$('#book-dialog h2'); title.textContent=project.title; $('#book-dialog .eyebrow').textContent=project.status==='Disponível'?'LIVRO DISPONÍVEL':'PROJETO EM DESENVOLVIMENTO'; $('#book-dialog > p:not(.eyebrow):not(.dialog-note)').textContent=project.presentation==='mysterious'?(project.tagline||'Uma história ainda em construção.'):(project.description||project.tagline||'Apresentação pública ainda não cadastrada.'); $('#book-dialog .tag-list').innerHTML=(project.tropes||[]).map(t=>`<span>${esc(t)}</span>`).join(''); $('#book-dialog .dialog-note').textContent='Informações exibidas conforme o conteúdo público cadastrado pela autora.'; bookDialog.showModal(); }
   $$('[data-open-book]').forEach(b=>b.addEventListener('click',openBook));
   $$('.dialog-close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
