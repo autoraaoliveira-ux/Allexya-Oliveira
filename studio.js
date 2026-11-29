@@ -50,6 +50,37 @@ let coverPreviewObjectUrl = null;
       cover:p.cover_path,playlist:null,officialSynopsis:p.official_synopsis,sortOrder:p.sort_order
     })).map(p=>({...p,universe:data.universes.find(u=>u.id===p.universe)?.name||'Romance Contemporâneo',universeId:p.universe}));
     data.projects.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));
+    
+    data.projects = await Promise.all(data.projects.map(async p => {
+      if (!p.cover) return { ...p, coverUrl: '' };
+
+      const [bucket, ...pathParts] = p.cover.split('/');
+      const storagePath = pathParts.join('/');
+
+      if (!storagePath || !['site-public-media', 'site-private-media'].includes(bucket)) {
+        return { ...p, coverUrl: '' };
+      }
+
+      if (bucket === 'site-public-media') {
+        const { data: publicData } = supabase.storage
+          .from(bucket)
+          .getPublicUrl(storagePath);
+
+        return { ...p, coverUrl: publicData?.publicUrl || '' };
+      }
+
+      const { data: privateData, error } = await supabase.storage
+        .from(bucket)
+        .createSignedUrl(storagePath, 3600);
+
+      if (error) {
+        console.warn('Não foi possível carregar a capa privada:', p.title, error);
+        return { ...p, coverUrl: '' };
+      }
+
+      return { ...p, coverUrl: privateData?.signedUrl || '' };
+    }));
+
     renderAll();
   }
 
